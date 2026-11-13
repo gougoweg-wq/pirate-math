@@ -134,11 +134,52 @@ th{color:var(--muted);font-size:13px;border-top:0}
 .st-ok{color:var(--ok)}.st-mid{color:var(--gold)}.st-bad{color:var(--bad)}
 .how{color:var(--muted);font-size:14px;margin:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* В рамке RTS (iframe, html.rts-embed-root): всё в один экран без скейла. Сцена слева, под ней задание, справа клавиатура. */
+@media (min-width:560px){
+html.rts-embed-root .wrap{height:100vh;height:100dvh;max-width:none;padding:8px 10px;gap:8px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr) auto;grid-template-areas:"head head" "lv lv" "scene pad" "card pad" "rep rep"}
+html.rts-embed-root header{grid-area:head}
+html.rts-embed-root .levels{grid-area:lv;gap:6px}
+html.rts-embed-root .scene{grid-area:scene;border-radius:16px}
+html.rts-embed-root .play{display:contents}
+html.rts-embed-root #card{grid-area:card}
+html.rts-embed-root .play>.card:last-child{grid-area:pad}
+html.rts-embed-root details{grid-area:rep;padding:8px 12px}
+html.rts-embed-root details[open]{max-height:40vh;overflow:auto}
+html.rts-embed-root .logo{font-size:22px}
+html.rts-embed-root .logo .skull{font-size:24px}
+html.rts-embed-root .icon-btn{min-width:38px;min-height:38px}
+html.rts-embed-root .pill{font-size:17px;padding:4px 10px}
+html.rts-embed-root .lv{min-height:32px;padding:0 10px;font-size:13px}
+html.rts-embed-root .card{padding:10px 12px;gap:5px;border-radius:16px;min-height:0;overflow:auto}
+html.rts-embed-root .q.text{font-size:clamp(15px,2.6vw,20px);line-height:1.35}
+html.rts-embed-root .btn{min-height:38px}
+html.rts-embed-root .tag{letter-spacing:.06em}
+html.rts-embed-root .msg{min-height:22px;font-size:16px}
+html.rts-embed-root .hint{font-size:14px;padding:6px 10px}
+html.rts-embed-root .screen{min-height:48px;font-size:30px;line-height:48px}
+html.rts-embed-root .pad{flex:1 1 auto;min-height:0;grid-template-rows:repeat(4,minmax(34px,1fr))}
+html.rts-embed-root .key{min-height:0}
+html.rts-embed-root .how{font-size:13px}
+html.rts-embed-root .modal{padding:16px 18px;gap:8px}
+html.rts-embed-root .modal .big{font-size:44px}
+html.rts-embed-root .modal h2{font-size:28px}
+html.rts-embed-root .modal:has(.shop){width:min(640px,100%)}
+html.rts-embed-root .shop{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+html.rts-embed-root .item{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:8px;align-items:center}
+html.rts-embed-root .item .ic{grid-row:span 2;font-size:24px}
+html.rts-embed-root .item b{font-size:13px;line-height:1.2}
+html.rts-embed-root .item small{font-size:12px}
+html.rts-embed-root .item .btn{grid-column:1/-1;min-height:30px;font-size:13px;padding:0 8px}
+}
+@media (min-width:560px) and (max-height:560px){html.rts-embed-root details{display:none}}
+@media (min-width:560px) and (max-height:520px){html.rts-embed-root .scene{justify-self:center;width:min(100%,280px)}html.rts-embed-root .hearts.steps{font-size:12px;padding:4px 8px}html.rts-embed-root .hearts{left:8px;top:8px}html.rts-embed-root .hpbar{right:8px;top:8px;padding:4px 6px}html.rts-embed-root .hpbar span{font-size:10px;letter-spacing:.04em}}
+/* узкая рамка: без скейла, просто прокрутка */
+@media (max-width:559px){html.rts-embed-root body{overflow-y:auto;max-height:none}html.rts-embed-root .wrap{max-height:none;overflow:visible}}
 </style>
 </head>
 <body>
 <canvas id="fx"></canvas>
-<div class="wrap">
+<div class="wrap" data-rts-fit-off="1">
   <header>
     <div class="logo"><span class="skull" aria-hidden="true">🏴‍☠️</span>Пиратский клад</div>
     <div class="hud">
@@ -350,9 +391,10 @@ const sWin=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.22,i*.13)
 
 // частицы
 const fx=$('fx'),fctx=fx.getContext('2d');let parts=[],loopOn=false;
-function sizeFx(){fx.width=innerWidth*devicePixelRatio;fx.height=innerHeight*devicePixelRatio}
+const DPR=Math.min(devicePixelRatio,1.5);
+function sizeFx(){fx.width=innerWidth*DPR;fx.height=innerHeight*DPR}
 function burst(x,y,n,colors){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*6;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-3,life:1,r:3+Math.random()*4,c:colors[i%colors.length],round:Math.random()<.5})}if(!loopOn)loop()}
-function loop(){loopOn=true;const d=devicePixelRatio;fctx.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.life-=.018;fctx.globalAlpha=Math.max(0,p.life);fctx.fillStyle=p.c;fctx.beginPath();if(p.round)fctx.arc(p.x*d,p.y*d,p.r*d,0,7);else fctx.rect(p.x*d,p.y*d,p.r*d,p.r*d*.6);fctx.fill()});fctx.globalAlpha=1;if(parts.length)requestAnimationFrame(loop);else loopOn=false}
+function loop(){loopOn=true;const d=DPR;fctx.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>p.life>0);parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.life-=.018;fctx.globalAlpha=Math.max(0,p.life);fctx.fillStyle=p.c;fctx.beginPath();if(p.round)fctx.arc(p.x*d,p.y*d,p.r*d,0,7);else fctx.rect(p.x*d,p.y*d,p.r*d,p.r*d*.6);fctx.fill()});fctx.globalAlpha=1;if(parts.length)requestAnimationFrame(loop);else loopOn=false}
 function confetti(){for(let i=0;i<6;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.2+Math.random()*.3),40,['#ffcb3d','#5fe3a1','#7fd3e6','#ff8a5c','#fff']),i*140)}
 
 // игра
@@ -439,7 +481,9 @@ addEventListener('keydown',e=>{if($('start')||document.querySelector('.overlay')
 $('hintBtn').onclick=showHint;
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');if(!muted)sCoin()};
 addEventListener('resize',sizeFx);sizeFx();
-go(0);
+// стартовое море по классу (игра для 3–5): 3 → таблица, 4 → умножение, 5 → задачи
+const grade=+new URLSearchParams(location.search).get('grade');
+go(grade>=5?3:grade===4?1:0);
 $('playBtn').onclick=()=>{audio();$('start').remove();sCoin();const [x,y]=toScreen(640,190);burst(x,y,40,['#ffcb3d','#fff1a8','#ff9f1c'])};
 $('playBtn').focus();
 })();
