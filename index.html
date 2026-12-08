@@ -6,7 +6,7 @@
 <title>Пиратский клад</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;800;900&family=Nunito:wght@700;800;900&display=swap">
-<link rel="stylesheet" href="/games/rts-student-shell.css">
+<script>/* RTS-платформа: оболочку грузим только внутри /games/ (на GitHub Pages её нет) */if(location.pathname.indexOf('/games/')===0)document.write('<link rel="stylesheet" href="/games/rts-student-shell.css">')</script>
 <style>
 /* Layout: сверху морская сцена (корабль слева, цель справа), под ней задание и цифровая клавиатура. Одна «морская» тема. */
 :root{
@@ -41,6 +41,8 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 
 .scene{position:relative;border-radius:22px;overflow:hidden;border:3px solid #031c26;box-shadow:0 20px 50px rgba(0,0,0,.4);background:linear-gradient(#7fd3e6,#bfeaf2 55%,#9fdbe8)}
 .scene svg{display:block;width:100%;height:auto}
+/* на ноутбуке/при показе экрана всё влезает в кадр: сцену обрезаем по высоте, клавиатура видна целиком */
+@media (min-width:700px){html:not(.rts-embed-root) .scene svg{height:min(36vh,calc((min(100vw,980px) - 32px)*.375))}html:not(.rts-embed-root) .wrap{padding-block:10px 16px;gap:10px}}
 .wave{animation:wave 4s ease-in-out infinite}
 .wave.w2{animation-duration:5.5s;animation-direction:reverse}
 @keyframes wave{50%{transform:translateX(-30px)}}
@@ -111,6 +113,17 @@ header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-betw
 .btn:disabled{opacity:.45;cursor:default}
 .btn.main{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a;box-shadow:0 5px 0 #9b5f08}
 .btn.main:active{transform:translateY(3px);box-shadow:0 2px 0 #9b5f08}
+.mg-h{font:900 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);align-self:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-self:stretch}
+.chip{font:900 16px var(--f-body);background:rgba(255,255,255,.08);color:var(--fg);border:2px solid var(--line);border-radius:999px;min-height:46px;padding:0 16px;cursor:pointer;transition:transform .1s}
+.chip:hover{transform:translateY(-2px)}
+.chip[aria-pressed="true"]{background:linear-gradient(#ffd866,#f0a821);color:#2a1a05;border-color:#ffe08a}
+.btn.main.huge{font:900 22px var(--f-display);min-height:60px;padding:0 36px}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.choice{font:900 28px var(--f-display);min-height:62px;border-radius:50px;border:3px solid #111;background:radial-gradient(circle at 35% 30%,#5a5a5a,#1d1d1d 70%);color:#ffcb3d;cursor:pointer;box-shadow:0 5px 0 #000;transition:transform .1s}
+.choice:hover{transform:translateY(-3px)}
+.choice:disabled{opacity:.3;cursor:default;transform:none}
+body.paused *{animation-play-state:paused!important}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .key{font:900 26px var(--f-display);min-height:60px;border-radius:14px;border:0;cursor:pointer;color:#2b1a08;background:linear-gradient(#fbe7bb,#e7c27c);box-shadow:0 5px 0 #a47a35;transition:transform .06s}
 .key:active,.key.press{transform:translateY(4px);box-shadow:0 1px 0 #a47a35}
@@ -184,14 +197,15 @@ html.rts-embed-root .item .btn{grid-column:1/-1;min-height:30px;font-size:13px;p
     <div class="logo"><span class="skull" aria-hidden="true">🏴‍☠️</span>Пиратский клад</div>
     <div class="hud">
       <button class="icon-btn" id="shopBtn" type="button" aria-label="Магазин корабля">🛒</button>
-      <button class="icon-btn" id="mute" type="button" aria-label="Выключить звук">🔊</button>
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="Пауза (P)">⏸</button>
+      <button class="icon-btn" id="mute" type="button" aria-label="Включить звук">🔇</button>
       <div class="pill coins" id="coinsPill" aria-live="polite">🪙 <span id="coins">0</span></div>
     </div>
   </header>
   <nav class="levels" id="levels" aria-label="Моря"></nav>
 
   <div class="scene" id="scene">
-    <svg viewBox="0 0 800 300" id="sceneSvg" aria-hidden="true">
+    <svg viewBox="0 0 800 300" id="sceneSvg" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fb2d6"/><stop offset=".6" stop-color="#9fe0ee"/><stop offset="1" stop-color="#d9f5f8"/></linearGradient>
         <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b9bb8"/><stop offset="1" stop-color="#073a4f"/></linearGradient>
@@ -266,7 +280,9 @@ html.rts-embed-root .item .btn{grid-column:1/-1;min-height:30px;font-size:13px;p
     <div class="big" aria-hidden="true">🏴‍☠️</div>
     <h2>Пиратский клад</h2>
     <p>Считай и стреляй из пушки! Правильный ответ попадает в сундук, и монеты твои. В последнем море тебя ждёт кракен.</p>
-    <button class="btn main" id="playBtn" type="button">Поднять паруса!</button>
+    <div class="mg-h">Тема</div><div class="chips" id="topicChips"></div>
+    <div class="mg-h">Сложность</div><div class="chips" id="diffChips"></div>
+    <button class="btn main huge" id="playBtn" type="button">Поднять паруса! ⛵</button>
   </div>
 </div>
 
@@ -294,13 +310,42 @@ const GEN={
   ])();t.kind='Задачи';return t},
  boss(){return pickOne([GEN.table,GEN.mul,GEN.div,GEN.story,GEN.mul,GEN.div])()}
 };
-const LEVELS=[
+/*MG-BEGIN генератор примеров: MG.make(тема, уровень 0..2) -> {q, a, topic} */
+const MG=(function(){
+  const LIM={add:[10,50,500],sub:[10,50,500],mulT:[5,10,12]};
+  const F={
+    add:l=>{const m=LIM.add[l],x=R(1,m),y=R(1,m);return{q:x+' + '+y,a:x+y}},
+    sub:l=>{const m=LIM.sub[l]*2,x=R(2,m),y=R(1,x-1);return{q:x+' − '+y,a:x-y}},
+    mul:l=>{const t=LIM.mulT[l],x=R(2,t),y=l==2?R(3,25):R(2,t);return{q:x+' · '+y,a:x*y}},
+    div:l=>{const t=LIM.mulT[l],y=R(2,t),a=l==2?R(3,25):R(2,t);return{q:(a*y)+' : '+y,a:a}}};
+  function make(topic,level){const t=topic=='mix'?pickOne(['add','sub','mul','div']):topic;const p=F[t](level|0);p.topic=t;return p}
+  function choices(a){const set=new Set([a]),sp=Math.max(3,Math.round(a*.2));let g=0;while(set.size<4&&g++<300){let c=a+R(-sp,sp);if(Math.random()<.25)c=a+pickOne([10,-10,1,-1]);if(c>=0)set.add(c)}
+    const out=[...set];for(let i=out.length-1;i>0;i--){const j=R(0,i);[out[i],out[j]]=[out[j],out[i]]}return out}
+  return{make,choices};
+})();
+/*MG-END*/
+const KIND={add:'Сложение',sub:'Вычитание',mul:'Умножение',div:'Деление'};
+const ARHINT={add:'Сложи сначала десятки, потом единицы.',sub:'Вычитай по частям или проверь сложением.',mul:'Вспомни таблицу или разложи число на десятки и единицы.',div:'Какое число умножить на делитель, чтобы получилось делимое?'};
+GEN.ar=function(){const p=MG.make(topic,LEVELS[lv].lvl);if(p.topic==='mul'){const [a,,b]=p.q.split(' ');return{q:p.q,a:p.a,hint:mulHint(+a,+b),kind:'Умножение'}}
+  if(p.topic==='div'){const [n,,d]=p.q.split(' ');return{q:p.q,a:p.a,hint:divHint(+n,+d),kind:'Деление'}}return{q:p.q,a:p.a,hint:ARHINT[p.topic],kind:KIND[p.topic]}};
+const TOPICS=[['orig','Таблица и деление'],['add','Сложение'],['sub','Вычитание'],['mul','Умножение'],['div','Деление'],['mix','Смешанное']];
+const DIFFS=['Лёгкий','Средний','Сложный'];
+let topic='orig',diff=1;try{const m=JSON.parse(localStorage.getItem('pirate-menu')||'{}');if(TOPICS.some(t=>t[0]===m.topic))topic=m.topic;if(m.diff>=0&&m.diff<=2)diff=m.diff}catch(e){}
+const SLACK=()=>[6,4,3][diff],MAXH=()=>[5,4,3][diff]; // запас ходов до абордажа и жизни в бою с кракеном
+function arLevels(){const l0=diff,l1=Math.min(2,diff+1);return[
+ {name:'Разминка',sea:'Море 1 · разминка',gen:'ar',n:6,target:'chest',lvl:l0},
+ {name:'Шторм',sea:'Море 2 · шторм',gen:'ar',n:6,target:'chest',lvl:l0},
+ {name:'Рифы',sea:'Море 3 · рифы',gen:'ar',n:6,target:'chest',lvl:l1},
+ {name:'Туман',sea:'Море 4 · туман',gen:'ar',n:6,target:'chest',lvl:l1},
+ {name:'Кракен',sea:'Море 5 · бой с кракеном',gen:'ar',n:10,target:'kraken',lvl:l1}]}
+const ORIG_LEVELS=[
  {name:'Таблица',sea:'Море 1 · таблица на 3, 6, 9',gen:'table',n:8,target:'chest'},
  {name:'Умножение',sea:'Море 2 · умножаем на однозначное',gen:'mul',n:6,target:'chest'},
  {name:'Деление',sea:'Море 3 · делим клад поровну',gen:'div',n:6,target:'chest'},
  {name:'Задачи',sea:'Море 4 · задачи в два действия',gen:'story',n:5,target:'chest'},
  {name:'Кракен',sea:'Море 5 · бой с кракеном',gen:'boss',n:10,target:'kraken'}
 ];
+let LEVELS=ORIG_LEVELS;
 
 let lv=0,ti=0,task=null,stage='main',input='',coins=0,hintShown=false,busy=false,hearts=3,bossHp=10;
 let streak=0,enemyHp=0,steps=0,stepsMax=0;
@@ -308,7 +353,7 @@ let streak=0,enemyHp=0,steps=0,stepsMax=0;
 let shop={owned:[],sail:'white'};
 try{const sv=JSON.parse(localStorage.getItem('pirateShop')||'null');if(sv){shop.owned=sv.owned||[];shop.sail=sv.sail||'white';coins=+sv.coins||0}}catch(e){}
 function save(){try{localStorage.setItem('pirateShop',JSON.stringify({owned:shop.owned,sail:shop.sail,coins}))}catch(e){}}
-const log=LEVELS.map(()=>[]); // {kind,q,a,first,hint}
+let log=LEVELS.map(()=>[]); // {kind,q,a,first,hint}
 let cur=null;
 
 // цель на острове
@@ -353,7 +398,7 @@ function drawTarget(){const g=$('target');const isK=LEVELS[lv].target==='kraken'
 function enemyX(){return 40-290*(1-steps/stepsMax)}
 function updateBoss(){const isK=LEVELS[lv].target==='kraken';
   $('hpFill').style.width=(isK?bossHp/10:enemyHp/LEVELS[lv].n)*100+'%';
-  $('hearts').textContent=isK?'❤️'.repeat(hearts)+'🖤'.repeat(3-hearts):'⚓ До абордажа: '+steps;
+  $('hearts').textContent=isK?'❤️'.repeat(Math.max(0,hearts))+'🖤'.repeat(Math.max(0,MAXH()-hearts)):'⚓ До абордажа: '+steps;
   const em=$('enemyMove');if(em&&!isK)em.style.transform='translateX('+enemyX()+'px)'}
 
 // пушка
@@ -379,7 +424,7 @@ function impact(hit,x,y,extra){const [sx,sy]=toScreen(x,y);
   else{burst(sx,sy,26,['#bfefff','#7fd3e6','#ffffff']);const svg=$('balls');const sp=document.createElementNS(NS,'path');sp.setAttribute('d',`M${x-18} ${y} q8 -34 18 -40 q10 6 18 40z`);sp.setAttribute('fill','#dff8ff');sp.setAttribute('opacity','.9');svg.append(sp);sp.animate([{transform:'scaleY(.2)',opacity:.9},{transform:'scaleY(1)',opacity:.9,offset:.4},{transform:'scaleY(.1)',opacity:0}],{duration:600}).onfinish=()=>sp.remove();sSplash()}}
 
 // звук
-let ac=null,muted=false;function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
+let ac=null,muted=true;try{muted=localStorage.getItem('mg-sound')!=='1'}catch(e){}function audio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch(e){}}
 addEventListener('pointerdown',audio);addEventListener('keydown',audio);
 function tone(f,d,type='triangle',v=.25,delay=0){if(!ac||muted)return;const t0=ac.currentTime+delay;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+d)}
 function noise(d,v=.4,lp=800){if(!ac||muted)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=(Math.random()*2-1)*(1-i/c.length);const s=ac.createBufferSource();s.buffer=b;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;const g=ac.createGain();g.gain.value=v;s.connect(f).connect(g).connect(ac.destination);s.start()}
@@ -405,6 +450,7 @@ function drawCard(){const L=LEVELS[lv],c=$('card');c.replaceChildren();
   if(stage==='check'){const [q,d,n]=task.check;c.append(el('div','check','Ответ '+q+' верный! Теперь проверка умножением:'));c.append(el('p','q',q+' · '+d+' = ?'))}
   else if(task.t)c.append(el('p','q text',task.t));else c.append(el('p','q',task.q+' = ?'));
   if(window.speechSynthesis){const sp=el('button','btn speak','🔈 Прочитать вслух');sp.type='button';sp.onclick=speakTask;c.append(sp)}
+  if(diff===0){const want=stage==='check'?task.check[2]:task.a;const ch=el('div','choices');MG.choices(want).forEach(v=>{const b=el('button','choice',String(v));b.type='button';b.onclick=()=>{if(busy)return;input=String(v);drawScreen();submit();if(v!==want)b.disabled=true};ch.append(b)});c.append(ch)}
   const m=el('div','msg');m.id='msg';c.append(m);
   const h=el('div','hint',stage==='check'?'Умножь '+task.check[0]+' на '+task.check[1]+'. Должно получиться число, которое делили.':task.hint);h.id='hint';h.hidden=!hintShown;c.append(h);
   $('hintBtn').disabled=hintShown}
@@ -417,7 +463,7 @@ function enemyStep(){if(LEVELS[lv].target==='kraken')return false;steps--;update
   if(steps<=0&&enemyHp>0){const lost=Math.min(3,coins);coins-=lost;$('coins').textContent=coins;save();shakeScene();sBad();
     const sh=$('shipWrap');sh.classList.remove('flashHit');void sh.getBBox();sh.classList.add('flashHit');
     msg('bad','Абордаж! Соперники утащили '+lost+' монет'+(lost===1?'у':lost>1&&lost<5?'ы':'')+'. Отгоняем их!');
-    steps=stepsMax=enemyHp+2;setTimeout(updateBoss,500);return true}return false}
+    steps=stepsMax=enemyHp+SLACK();setTimeout(updateBoss,500);return true}return false}
 function submit(){if(!input||busy)return;const v=+input;
   if(stage==='check'){const want=task.check[2];if(v===want){busy=true;msg('ok','Проверка сошлась! Клад поделён честно.');fire(true,()=>{reward();busy=false;advance()})}else{msg('bad','Проверка не сошлась. Умножь ещё раз.');shakeScreen();sBad();input='';drawScreen()}return}
   cur.tries++;if(v===task.a){if(cur.first===null)cur.first=cur.tries===1;busy=true;streak++;showStreak();msg('ok',pickOne(['Бабах! Прямо в цель!','Точный выстрел!','Йо-хо-хо, попал!','Отличный залп!']));
@@ -436,9 +482,9 @@ function levelDone(boss){drawLevels();sWin();confetti();if(boss||lv===LEVELS.len
   if(boss)modal('Кракен побеждён!','🐙',box,[['Сыграть ещё','main',()=>go(4,true)]]);
   else modal('Соперники потоплены!','💰',box,[['Дальше: '+LEVELS[lv+1].name,'main',()=>go(lv+1)],['Ещё раз','',()=>go(lv,true)]])}
 function lose(){modal('Кракен утащил корабль…','🌊',el('p',null,'Ничего, пираты не сдаются. Попробуй ещё раз!'),[['Снова в бой','main',()=>go(4,true)]])}
-function go(n,reset){lv=n;ti=0;if(reset||lv===4)log[lv]=[];hearts=3;bossHp=10;streak=0;showStreak();enemyHp=LEVELS[lv].n;steps=stepsMax=LEVELS[lv].n+2;drawTarget();drawLevels();newTask();report()}
+function go(n,reset){lv=n;ti=0;if(reset||lv===4)log[lv]=[];hearts=MAXH();bossHp=10;streak=0;showStreak();enemyHp=LEVELS[lv].n;steps=stepsMax=LEVELS[lv].n+SLACK();drawTarget();drawLevels();newTask();report()}
 function drawLevels(){const nav=$('levels');nav.replaceChildren();LEVELS.forEach((L,i)=>{const b=el('button','lv');b.type='button';b.append(el('b',null,String(i+1)),document.createTextNode(L.name));const n=starsOf(i);if(log[i].length&&(i===4||log[i].length>=L.n))b.append(el('span','stars','★'.repeat(n)+'☆'.repeat(3-n)));b.setAttribute('aria-current',String(i===lv));b.onclick=()=>go(i);nav.append(b)})}
-function report(){const box=$('report');box.replaceChildren();const kinds=['Таблица','Умножение','Деление','Задачи'];const all=log.flat();
+function report(){const box=$('report');box.replaceChildren();const kinds=['Сложение','Вычитание','Таблица','Умножение','Деление','Задачи'];const all=log.flat();
   const tb=el('table');const h=el('tr');['Тема','С первого раза','С подсказкой','Вывод'].forEach(x=>h.append(el('th',null,x)));tb.append(h);
   kinds.forEach(k=>{const l=all.filter(x=>x.kind===k);const f=l.filter(x=>x.first).length,hi=l.filter(x=>x.hint).length;let v='—',cls='';if(l.length){const r=f/l.length;if(r>=.8){v='уверенно';cls='st-ok'}else if(r>=.5){v='с подсказкой';cls='st-mid'}else{v='нужно учить';cls='st-bad'}}
     const tr=el('tr');tr.append(el('td',null,k),el('td',null,l.length?f+' из '+l.length:'—'),el('td',null,l.length?String(hi):'—'),el('td',cls,v));tb.append(tr)});box.append(tb);
@@ -477,18 +523,32 @@ applyShop();$('coins').textContent=coins;
 
 // клавиатура
 const pad=$('pad');['7','8','9','4','5','6','1','2','3','del','0','fire'].forEach(k=>{const b=el('button','key'+(k==='del'?' del':k==='fire'?' fire':''),k==='del'?'⌫':k==='fire'?'Огонь! 💥':k);b.type='button';b.dataset.k=k;b.setAttribute('aria-label',k==='del'?'Стереть':k==='fire'?'Огонь':k);b.onclick=()=>press(k);pad.append(b)});
-addEventListener('keydown',e=>{if($('start')||document.querySelector('.overlay'))return;let k=null;if(/^[0-9]$/.test(e.key))k=e.key;else if(e.key==='Backspace')k='del';else if(e.key==='Enter')k='fire';if(k){e.preventDefault();press(k);const b=pad.querySelector('[data-k="'+k+'"]');if(b){b.classList.add('press');setTimeout(()=>b.classList.remove('press'),100)}}});
+addEventListener('keydown',e=>{if(startOv.isConnected||document.querySelector('.overlay'))return;let k=null;if(/^[0-9]$/.test(e.key))k=e.key;else if(e.key==='Backspace')k='del';else if(e.key==='Enter')k='fire';if(k){e.preventDefault();press(k);const b=pad.querySelector('[data-k="'+k+'"]');if(b){b.classList.add('press');setTimeout(()=>b.classList.remove('press'),100)}}});
 $('hintBtn').onclick=showHint;
-$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');if(!muted)sCoin()};
+$('mute').onclick=()=>{muted=!muted;try{localStorage.setItem('mg-sound',muted?'0':'1')}catch(e){}if(!muted)audio();$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');if(!muted)sCoin()};
 addEventListener('resize',sizeFx);sizeFx();
 // стартовое море по классу (игра для 3–5): 3 → таблица, 4 → умножение, 5 → задачи
 const grade=+new URLSearchParams(location.search).get('grade');
 go(grade>=5?3:grade===4?1:0);
-$('playBtn').onclick=()=>{audio();$('start').remove();sCoin();const [x,y]=toScreen(640,190);burst(x,y,40,['#ffcb3d','#fff1a8','#ff9f1c'])};
-$('playBtn').focus();
+const startOv=$('start');
+$('mute').textContent=muted?'🔇':'🔊';$('mute').setAttribute('aria-label',muted?'Включить звук':'Выключить звук');
+function chips(box,items,getv,setv){box.replaceChildren();items.forEach(([v,t])=>{const b=el('button','chip',t);b.type='button';b.setAttribute('aria-pressed',String(getv()===v));b.onclick=()=>{setv(v);chips(box,items,getv,setv)};box.append(b)})}
+function showMenu(){document.querySelectorAll('.overlay').forEach(o=>o.remove());pauseOv=null;paused(false);document.body.append(startOv);
+  chips($('topicChips'),TOPICS,()=>topic,v=>topic=v);chips($('diffChips'),DIFFS.map((t,i)=>[i,t]),()=>diff,v=>diff=v);$('playBtn').focus()}
+// пауза: P / Esc / кнопка — замирают волны и анимации, ввод заблокирован
+let pauseOv=null;function paused(p){document.body.classList.toggle('paused',p)}
+function setPause(p){if(p&&!pauseOv&&!startOv.isConnected&&!document.querySelector('.overlay')){paused(true);if(window.speechSynthesis)speechSynthesis.cancel();
+    pauseOv=el('div','overlay');const m=el('div','modal');m.append(el('div','big','⏸'),el('h2',null,'Пауза'));const row=el('div','row');row.style.justifyContent='center';
+    const b1=el('button','btn main huge','Продолжить ▶');b1.type='button';b1.onclick=()=>setPause(false);const b2=el('button','btn','Меню');b2.type='button';b2.onclick=showMenu;row.append(b1,b2);m.append(row);pauseOv.append(m);document.body.append(pauseOv);b1.focus()}
+  else if(!p&&pauseOv){pauseOv.remove();pauseOv=null;paused(false)}}
+$('pauseBtn').onclick=()=>setPause(!pauseOv);
+addEventListener('keydown',e=>{if(/^(p|P|з|З|Escape)$/.test(e.key)&&!startOv.isConnected){e.preventDefault();setPause(!pauseOv)}});
+$('playBtn').onclick=()=>{audio();try{localStorage.setItem('pirate-menu',JSON.stringify({topic,diff}))}catch(e){}startOv.remove();
+  LEVELS=topic==='orig'?ORIG_LEVELS:arLevels();log=LEVELS.map(()=>[]);go(topic!=='orig'?0:grade>=5?3:grade===4?1:[0,1,3][diff]);
+  sCoin();const [x,y]=toScreen(640,190);burst(x,y,40,['#ffcb3d','#fff1a8','#ff9f1c'])};
+showMenu();
 })();
 </script>
-<script src="/games/rts-student-shell.js"></script>
-<script src="/games/rts-embed.js" data-game="pirate-math"></script>
+<script>if(location.pathname.indexOf('/games/')===0)document.write('<script src="/games/rts-student-shell.js"><\/script><script src="/games/rts-embed.js" data-game="pirate-math"><\/script>')</script>
 </body>
 </html>
