@@ -1,0 +1,9 @@
+{
+  "id": "pirate-math",
+  "title_ru": "Пиратский клад",
+  "title_en": "Pirate Treasure",
+  "topics": ["times-table", "add", "sub", "mul", "div", "mixed", "fractions", "percent", "equations"],
+  "difficulties": ["easy", "medium", "hard"],
+  "thumbnail": "thumb.webp",
+  "entry": "index.html"
+}
